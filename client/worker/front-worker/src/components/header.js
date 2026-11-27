@@ -5,165 +5,255 @@ export default (() => {
     constructor() {
       super()
       this.shadow = this.attachShadow({ mode: 'open' })
+      this.addEventListener('chat-selected', () => this.closeMobileMenu())
     }
 
     connectedCallback() {
       this.render()
     }
 
+    closeMobileMenu() {
+      const menu = this.shadow.querySelector('header')
+      if (window.matchMedia('(max-width: 640px)').matches && menu.classList.contains('active')) {
+        this.shadow.querySelector('#menu-toggle').click()
+      }
+    }
+
     render() {
       this.shadow.innerHTML =
       /*html*/`
       <style>
-        *{
+        :host {
+          display: block;
+          font-family: 'Poppins', system-ui, sans-serif;
+        }
+
+        * {
           margin: 0;
           padding: 0;
           box-sizing: border-box;
         }
-        header{
-          background-color: #384959;
-          width: var(--sidebar-width);
-          display: flex;
-          justify-content:center;
-          flex-direction: column;
-          gap:40px;
-          position: absolute;
+
+        header {
+          position: fixed;
           top: 0;
           left: 0;
-          min-height: 100vh;
-          height: 90vh;
           z-index: 20;
-          transition: left var(--transition-base);
-        }
-        header.active{
-          left: -180px;
-          justify-content: space-between;
-          align-items: flex-end;
-          gap: 20px;
-        }
-        header nav{
           display: flex;
-          justify-content: center;
-          align-items: center;
           flex-direction: column;
-          margin-top: 20px;
-          width: var(--sidebar-width);
-          padding: 0px 10px;
+          gap: 24px;
+          width: var(--sidebar-width, 250px);
+          height: 100vh;
+          height: 100dvh;
+          padding: 24px 0 4px;
+          overflow: hidden;
+          border-right: 1px solid rgba(255, 255, 255, 0.08);
+          background: linear-gradient(180deg, #17263c, #132036);
+          color: #eef3fa;
+          transition: left var(--transition-base, 0.3s ease), width var(--transition-base, 0.3s ease);
         }
 
-        header.active nav{
-          align-items: flex-end;
-          justify-content: flex-end;
-
+        header.active {
+          left: calc(var(--sidebar-width-collapsed, 80px) - var(--sidebar-width, 250px));
         }
 
-        header.active nav ul{
+        header nav {
           display: flex;
-          flex-direction: column-reverse;
-          justify-content: center;
-          transition: flex-direction var(--transition-fast);
-          transition-delay: var(--transition-fast);
-        }
-        header.active nav ul li{
-          justify-content: flex-end;
+          flex-shrink: 0;
+          flex-direction: column;
+          gap: 24px;
           width: 100%;
+          padding: 0 18px;
         }
 
-        header nav ul{
+        header nav ul {
           display: flex;
+          align-items: center;
           justify-content: space-between;
-          padding: 15px 0px;
-          border-radius: 10px;
-          transition: flex-direction var(--transition-fast);
-          transition-delay: var(--transition-fast);
+          gap: 8px;
+          width: 100%;
+          list-style: none;
         }
 
-        header nav ul li{
-          padding: 5px;
-          display: flex;
-          justify-content: center;
-          align-items: center;
-        }
-        header nav ul li button{
+        header nav ul li {
           display: flex;
           align-items: center;
           justify-content: center;
-          width: 2.8rem;
-          height: 2.8rem;
-          border-radius: 5px;
-          background-color: #6B8AA7;
-          border: none;
-          cursor: pointer;
         }
-        header.active nav ul li button{
-          height: 2.8rem;
-          width: 2.8rem;
-        }
-        header nav ul li button svg{
-          width: 100%;
-          height: 100%;
-          fill: white;
-          transition: fill 0.3s ease;
-        }
-        header nav ul li button svg:hover{
-          fill: #0C0C2D;
-          transition: fill 0.3s ease;
-        }
-        header nav ul li button:hover{
-          fill: #0C0C2D;
-          transition: fill 0.3s ease;
-          transform: scale(1.1);
-          transition: transform 0.3s ease;
-        }
-        header nav ul li a{
+
+        header nav ul li button,
+        header nav ul li a {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+          width: 40px;
+          height: 40px;
+          border: 1px solid transparent;
+          border-radius: 11px;
+          background: transparent;
+          color: #c2cfe0;
+          font: inherit;
           text-decoration: none;
-          color: white;
-          font-size: 1em;
-          font-weight: 700;
-          padding: 10px;
-          border-radius: 5px;
-          background-color: #6B8AA7;
-          display: flex;
-          align-items: center;
-          justify-content: center;
-        }
-        header nav ul li a:hover{
-          color: #0C0C2D;
-          transition: background-color 0.3s ease;
-          transform: scale(1.1);
-        }
-        
-        header.active nav ul li a{
-          padding: 10px;
-
-          }
-        header nav ul li .new-chat{
-          color: white;
-          font-size: 16px;
-          font-weight: 700;
-          width: max-content;
-          background: #6B8AA7;
-          padding: 0px 50px;
-          height: 50px;
-          gap: 5px;
           cursor: pointer;
+          transition: background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease;
         }
 
-        header.active nav ul li .new-chat{
-          font-size: 12px;
-          width: 2.8rem;
-          height: 2.8rem;
-          padding: 0px;
-          display: flex;
-          flex-direction: column;
-          align-items: center;
-          justify-content: center;
+        header nav ul li a {
+          border-color: rgba(255, 255, 255, 0.12);
+          background: #21324a;
+          color: #eef3fa;
+          font-size: 0.8rem;
+          font-weight: 700;
+          letter-spacing: 0.04em;
         }
 
-        header nav ul li .new-chat svg{
+        header nav ul li button:hover,
+        header nav ul li a:hover {
+          background: #293c56;
+          color: #ffffff;
+        }
+
+        header nav ul li button:focus-visible,
+        header nav ul li a:focus-visible {
+          outline: 2px solid #96a8ff;
+          outline-offset: 3px;
+        }
+
+        header nav ul li button svg {
+          flex-shrink: 0;
+          width: 22px;
+          height: 22px;
+          fill: currentColor;
+        }
+
+        header nav ul:last-child li {
           width: 100%;
-          height: 100%;
-          fill: white;
+        }
+
+        header nav ul li .new-chat {
+          gap: 10px;
+          width: 100%;
+          min-height: 46px;
+          padding: 0 16px;
+          border-color: rgba(255, 255, 255, 0.1);
+          border-radius: 12px;
+          background: #526be6;
+          color: #ffffff;
+          font-size: 0.85rem;
+          font-weight: 500;
+        }
+
+        header nav ul li .new-chat:hover {
+          background: #4056c7;
+        }
+
+        header.active nav {
+          align-self: flex-end;
+          align-items: center;
+          gap: 20px;
+          width: var(--sidebar-width-collapsed, 80px);
+          padding: 0 12px;
+        }
+
+        header.active nav ul:first-child {
+          flex-direction: column-reverse;
+          gap: 12px;
+        }
+
+        header.active nav ul li .new-chat {
+          width: 44px;
+          min-height: 44px;
+          padding: 0;
+          gap: 0;
+          font-size: 0;
+        }
+
+        slot {
+          display: flex;
+          flex: 1;
+          flex-direction: column;
+          justify-content: flex-end;
+          min-height: 0;
+        }
+
+        ::slotted(menu-secundario) {
+          display: flex;
+          flex: 1;
+          min-height: 0;
+        }
+
+        ::slotted(user-component) {
+          flex-shrink: 0;
+        }
+
+        @media (max-width: 640px) {
+          header {
+            gap: 20px;
+            width: 72px;
+            padding-top: 16px;
+          }
+
+          header.active {
+            left: 0;
+            width: var(--sidebar-width, 250px);
+            max-width: calc(100vw - 24px);
+            box-shadow: 16px 0 48px rgba(15, 27, 46, 0.2);
+          }
+
+          header nav {
+            align-items: center;
+            gap: 20px;
+            padding: 0 12px;
+          }
+
+          header nav ul:first-child {
+            flex-direction: column-reverse;
+            gap: 12px;
+          }
+
+          header nav ul li .new-chat {
+            width: 44px;
+            min-height: 44px;
+            padding: 0;
+            gap: 0;
+            font-size: 0;
+          }
+
+          header.active nav {
+            align-self: stretch;
+            width: 100%;
+            padding: 0 18px;
+          }
+
+          header.active nav ul:first-child {
+            flex-direction: row;
+            gap: 8px;
+          }
+
+          header.active nav ul li .new-chat {
+            width: 100%;
+            min-height: 46px;
+            padding: 0 16px;
+            gap: 10px;
+            font-size: 0.85rem;
+          }
+
+          ::slotted(menu-secundario) {
+            display: none;
+          }
+
+          header.active ::slotted(menu-secundario) {
+            display: flex;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          header,
+          header nav ul li button,
+          header nav ul li a {
+            transition: none;
+          }
         }
       </style>
       <header>
@@ -205,6 +295,11 @@ export default (() => {
 
       const toggleMenu = this.shadow.querySelector("#menu-toggle");
       const menu = this.shadow.querySelector('header')
+
+      this.shadow.querySelector('.new-chat').addEventListener('click', () => {
+        this.closeMobileMenu()
+        document.dispatchEvent(new Event('chat-new'))
+      })
 
       toggleMenu.addEventListener("click", () => {
 

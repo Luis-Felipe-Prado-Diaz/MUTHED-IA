@@ -28,66 +28,129 @@ export default (() => {
       this.shadow.innerHTML =
       /*html*/`
       <style>
-        .user{
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          gap: 15px;
-          padding: 0rem 15px;
-          transition: opacity 0.3s ease;
-          margin-top: 7.8rem;
-          margin-bottom: 0.5rem;
-          margin-left: auto;
-          background: #6B8AA7;
-          box-shadow: -10px -15px 20px 0px #495672ff;
-          border-right: 0px;
-          width: 200px;
+        :host {
+          display: block;
+          width: 100%;
+          min-width: 0;
+          border-top: 1px solid rgba(255, 255, 255, 0.1);
+          font-family: 'Poppins', system-ui, sans-serif;
         }
 
-        .user:hover{
-          opacity: 0.8;
-          cursor: pointer;
+        * {
+          margin: 0;
+          padding: 0;
+          box-sizing: border-box;
         }
 
-        .user.active{
-          flex-direction: row-reverse;
-          padding: 0 10px;
-          width: max-content;
-        }
-        
-        .imagen-user{
-          width: 40px;
-          height: 40px;
-          border-radius: 50%;
-          background: white;
-          padding: 8px;
+        .user {
           display: flex;
           align-items: center;
+          gap: 12px;
+          min-height: 64px;
+          margin: 12px;
+          padding: 12px;
+          border: 1px solid rgba(255, 255, 255, 0.08);
+          border-radius: 14px;
+          background: #21324a;
+          color: #eef3fa;
+          transition: background-color 0.2s ease, border-color 0.2s ease;
+        }
+
+        .user:hover {
+          border-color: rgba(255, 255, 255, 0.16);
+          background: #293c56;
+        }
+
+        .user.active {
           justify-content: center;
+          width: var(--sidebar-width-collapsed, 80px);
+          margin: 0 0 0 auto;
+          padding: 16px 12px;
+          border-color: transparent;
+          border-radius: 0;
+          background: transparent;
         }
-        
-        .user-active .imagen-user{
-          width: 24px;
-          height: 24px;
+
+        .user.active .name-user {
+          display: none;
+        }
+
+        .imagen-user {
           display: flex;
-          align-items: end;
-          justify-content: flex-end;
-          margin: 0px 10px;
+          flex-shrink: 0;
+          align-items: center;
+          justify-content: center;
+          width: 38px;
+          height: 38px;
+          border: 1px solid rgba(255, 255, 255, 0.14);
+          border-radius: 12px;
+          background: #354966;
         }
-        .imagen-user svg{
-          width: 24px;
-          height: 24px;
-          fill: var(--color-primario);
+
+        .imagen-user svg {
+          width: 23px;
+          height: 23px;
+          fill: #e3ebff;
         }
-        .name-user h3{
-          font-size: 1.3rem;
-          font-weight: 700;
-          line-height: 0.5;
+
+        .name-user {
+          min-width: 0;
         }
-        .name-user p{
-          font-size: 1rem;
+
+        .name-user h3 {
+          overflow: hidden;
+          color: #eef3fa;
+          font-size: 0.85rem;
+          font-weight: 500;
+          line-height: 1.6;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .name-user p {
+          overflow: hidden;
+          color: #aebed1;
+          font-size: 0.7rem;
           font-weight: 400;
-          line-height: 1;
+          line-height: 1.6;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        @media (max-width: 640px) {
+          .user {
+            justify-content: center;
+            width: 72px;
+            margin: 0;
+            padding: 12px;
+            border-color: transparent;
+            border-radius: 0;
+            background: transparent;
+          }
+
+          .user .name-user {
+            display: none;
+          }
+
+          .user.active {
+            justify-content: flex-start;
+            width: auto;
+            margin: 12px;
+            padding: 12px;
+            border-color: rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            background: #21324a;
+          }
+
+          .user.active .name-user {
+            display: block;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .user {
+            transition: none;
+          }
         }
         </style>
 

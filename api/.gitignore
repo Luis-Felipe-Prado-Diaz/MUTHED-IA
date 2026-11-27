@@ -1,3 +1,6 @@
 .env
 node_modules/
+/src/scripts/imports/input
+/src/scripts/imports/output
 package-lock.json
+/chroma-data

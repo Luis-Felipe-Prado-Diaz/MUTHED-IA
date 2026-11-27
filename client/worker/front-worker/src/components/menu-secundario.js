@@ -7,191 +7,216 @@ export default (() => {
       this.shadow = this.attachShadow({ mode: 'open' })
       this.data = []
 
-      document.addEventListener('menu-toggle', () => {
+      this.toggleMenu = () => {
         const secundaryMenu = this.shadow.querySelector('.secundary-menu')
         secundaryMenu.classList.toggle('active')
-      })
+      }
+      this.updateChats = event => {
+        this.data = event.detail.chats
+        this.activeChatId = event.detail.activeId
+        this.renderChats()
+      }
     }
 
     connectedCallback() {
-      this.loadData()
       this.render()
+      document.addEventListener('menu-toggle', this.toggleMenu)
+      document.addEventListener('chat-history-changed', this.updateChats)
+      document.dispatchEvent(new Event('chat-history-request'))
     }
 
-    loadData() {
-      this.data = [
-        {
-          name: "Como funciona este codigo css",
-          url: "#"
-        },
-        {
-          name: "adaptar css grid a responsive",
-          url: "#"
-        },
-        {
-          name: "como funciona este codigo css",
-          url: "#"
-        },
-        {
-          name: "como funciona este codigo css",
-          url: "#"
-        },
-        {
-          name: "como funciona este codigo css",
-          url: "#"
-        },
-        {
-          name: "como funciona este codigo css",
-          url: "#"
-        },
-        {
-          name: "como funciona este codigo css",
-          url: "#"
-        },
-        {
-          name: "como funciona este codigo css",
-          url: "#"
-        },
-        {
-          name: "como funciona este codigo css",
-          url: "#"
-        },
-        {
-          name: "como funciona este codigo css",
-          url: "#"
-        },
-        {
-          name: "como funciona este codigo css",
-          url: "#"
-        },
-        {
-          name: "como funciona este codigo css",
-          url: "#"
-        },
-        {
-          name: "como funciona este codigo css",
-          url: "#"
-        },
-        {
-          name: "como funciona este codigo css",
-          url: "#"
-        },
-      ]
+    disconnectedCallback() {
+      document.removeEventListener('menu-toggle', this.toggleMenu)
+      document.removeEventListener('chat-history-changed', this.updateChats)
     }
 
     render() {
       this.shadow.innerHTML =
       /*html*/`
       <style>
-        *{
+        :host {
+          display: flex;
+          width: 100%;
+          min-width: 0;
+          min-height: 0;
+          font-family: 'Poppins', system-ui, sans-serif;
+        }
+
+        * {
           margin: 0;
           padding: 0;
           box-sizing: border-box;
         }
-        .secundary-menu{
-          width: var(--sidebar-width);
-          padding: 0px 10px 0px 10px;
-          display: flex;
-          flex-direction: column;
-          transition: width var(--transition-base);
-        }
-        .secundary-menu.active{
-          display: none;  
-        }
 
-        .secundary-menu ul{
-          list-style: none;
+        .secundary-menu {
           display: flex;
+          flex: 1;
           flex-direction: column;
-          justify-content: space-between;
-          height: 40vh;
-          padding-bottom: 40px;
-          padding-left: 5px;
-          text-align: left;
           width: 100%;
-          overflow-y: auto;
-          direction: rtl;
-          scrollbar-width: thin; 
-          scrollbar-color: #6B8AA7 transparent;
-
+          min-width: 0;
+          min-height: 0;
+          padding: 0 12px;
         }
-        .secundary-menu h3{
-          color: white;
-          background: #6B8AA7;
-          padding: 5px;
-          margin: 5px 0px;
-          border-radius: 2px 2px 0 0;
-          font-size: 1.5em;
+
+        .secundary-menu.active {
+          display: none;
+        }
+
+        .secundary-menu h3 {
+          flex-shrink: 0;
+          padding: 12px 10px;
+          color: #aebed1;
+          font-size: 0.7rem;
           font-weight: 500;
+          line-height: 1.5;
+          letter-spacing: 0.1em;
+          text-transform: uppercase;
         }
-        .secundary-menu ul li{
+
+        .empty-history {
+          padding: 4px 10px;
+          color: #aebed1;
+          font-size: 0.8rem;
+          line-height: 1.6;
+        }
+
+        .secundary-menu ul {
           display: flex;
-          align-items: center;
-          justify-content: flex-start;
-          white-space: nowrap;
-          overflow: hidden;
-          text-overflow: ellipsis;
-          padding: 20px 15px;
-          transition: all 0.5s ease;
-          direction: ltr;
-          text-align: left;
+          flex: 1;
+          flex-direction: column;
+          gap: 4px;
           width: 100%;
-          
+          min-height: 0;
+          padding: 0 4px 12px 0;
+          overflow-y: auto;
+          overflow-x: hidden;
+          list-style: none;
+          scrollbar-width: thin;
+          scrollbar-color: #52647d transparent;
         }
 
-        .secundary-menu ul li a{
-          color: white;
-          font-size: 1em;
-          font-weight: 400;
-          border-radius: var(--radius-sm);
-          text-decoration: none;
-          transition: background-color var(--transition-fast);
-          text-align: left;
-          white-space: nowrap;
+        .secundary-menu ul li {
+          display: flex;
+          flex-shrink: 0;
+          align-items: center;
+          width: 100%;
+          min-width: 0;
+          border-radius: 10px;
+          transition: background-color 0.2s ease;
+        }
+
+        .secundary-menu ul li button {
+          display: block;
+          width: 100%;
+          min-width: 0;
+          padding: 12px 10px;
           overflow: hidden;
+          border-radius: 10px;
+          border: 0;
+          background: transparent;
+          color: #dce6f3;
+          font-family: inherit;
+          cursor: pointer;
+          font-size: 0.8rem;
+          font-weight: 400;
+          line-height: 1.6;
+          text-align: left;
           text-overflow: ellipsis;
-          width: 100%; 
+          white-space: nowrap;
+          transition: color 0.2s ease, background-color 0.2s ease;
         }
-        .secundary-menu ul li:hover{
-          background-color: #6B8AA7;
-          transform: translateX(5px);
-          transition: transform 0.5s ease;
-        }
-        .secundary-menu ul::-webkit-scrollbar{
-          width: 10px;
-          background: transparent;
 
+        .secundary-menu ul li:hover,
+        .secundary-menu ul li:focus-within {
+          background-color: #21324a;
         }
-        .secundary-menu ul::-webkit-scrollbar-track{
+
+        .secundary-menu ul li button:hover {
+          color: #ffffff;
+        }
+
+        .secundary-menu ul li button[aria-current="true"] {
+          background-color: #293c56;
+          color: #ffffff;
+        }
+
+        .secundary-menu ul li button:focus-visible {
+          outline: 2px solid #96a8ff;
+          outline-offset: -2px;
+        }
+
+        .secundary-menu ul::-webkit-scrollbar {
+          width: 4px;
+        }
+
+        .secundary-menu ul::-webkit-scrollbar-track {
           background: transparent;
         }
-        .secundary-menu ul::-webkit-scrollbar-thumb{
-          background: #6B8AA7;
-          border-radius: 5px;
+
+        .secundary-menu ul::-webkit-scrollbar-thumb {
+          border-radius: 999px;
+          background: #52647d;
         }
-  
+
+        @media (max-width: 640px) {
+          .secundary-menu {
+            display: none;
+          }
+
+          .secundary-menu.active {
+            display: flex;
+          }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+          .secundary-menu ul li,
+          .secundary-menu ul li button {
+            transition: none;
+          }
+        }
       </style>
 
  			<nav class="secundary-menu" aria-label="Historial de chats">
 				<h3>Chats Recientes</h3>
+        <p class="empty-history">Aquí aparecerán tus chats.</p>
+        <ul aria-label="Chats recientes"></ul>
 			</nav>
       `
 
-      const nav = this.shadow.querySelector('.secundary-menu')
+      this.shadow.querySelector('ul').addEventListener('click', event => {
+        const button = event.target.closest('button[data-chat-id]')
+        if (!button) return
 
-      const ul = document.createElement('ul')
-      
-      this.data.forEach(element => {
-        const li = document.createElement('li')
-        const a = document.createElement('a')
-
-        a.href = element.url
-        a.textContent = element.name
-
-        nav.appendChild(ul)
-        ul.appendChild(li)
-        li.appendChild(a)
+        this.dispatchEvent(new CustomEvent('chat-selected', {
+          bubbles: true,
+          detail: { id: button.dataset.chatId }
+        }))
       })
+      this.renderChats()
+    }
+
+    renderChats() {
+      const ul = this.shadow.querySelector('ul')
+      const focusedId = this.shadow.activeElement?.dataset.chatId
+      let focusedButton
+      ul.replaceChildren()
+      this.shadow.querySelector('.empty-history').hidden = this.data.length > 0
+
+      for (const chat of this.data) {
+        const li = document.createElement('li')
+        const button = document.createElement('button')
+        button.type = 'button'
+        button.dataset.chatId = chat.id
+        button.textContent = chat.name
+        button.title = chat.name
+
+        if (chat.id === this.activeChatId) button.setAttribute('aria-current', 'true')
+        if (chat.id === focusedId) focusedButton = button
+        ul.appendChild(li)
+        li.appendChild(button)
+      }
+
+      focusedButton?.focus({ preventScroll: true })
     }
 
   }
