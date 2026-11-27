@@ -7,8 +7,12 @@ export default (() => {
       this.chats = []
       this.currentChat = null
       this.pendingChats = new Set()
+      this.deletingChats = new Set()
+      this.renamingChats = new Set()
       this.historySelection = null
       this.selectChat = event => this.openChat(event.detail.id)
+      this.requestChatDeletion = event => this.deleteChat(event.detail.id)
+      this.requestChatRename = event => this.renameChat(event.detail.id, event.detail.name)
       this.newChat = () => {
         this.historySelection = null
         this.showChat(null)
@@ -16,7 +20,15 @@ export default (() => {
       this.sendHistory = () => {
         document.dispatchEvent(new CustomEvent('chat-history-changed', {
           detail: {
-            chats: this.chats.map(({ id, name }) => ({ id, name })),
+            chats: this.chats.map(chat => {
+              const canEdit = !this.pendingChats.has(chat) && !this.deletingChats.has(chat) && !this.renamingChats.has(chat)
+              return {
+                id: chat.id,
+                name: chat.name,
+                canDelete: canEdit,
+                canRename: canEdit && Boolean(chat.conversationId)
+              }
+            }),
             activeId: this.currentChat?.id
           }
         }))
@@ -26,6 +38,8 @@ export default (() => {
       connectedCallback() {
       this.render()
       document.addEventListener('chat-selected', this.selectChat)
+      document.addEventListener('chat-delete-request', this.requestChatDeletion)
+      document.addEventListener('chat-rename-request', this.requestChatRename)
       document.addEventListener('chat-new', this.newChat)
       document.addEventListener('chat-history-request', this.sendHistory)
       this.showChat(this.currentChat)
@@ -35,16 +49,20 @@ export default (() => {
     disconnectedCallback() {
       this.historySelection = null
       document.removeEventListener('chat-selected', this.selectChat)
+      document.removeEventListener('chat-delete-request', this.requestChatDeletion)
+      document.removeEventListener('chat-rename-request', this.requestChatRename)
       document.removeEventListener('chat-new', this.newChat)
       document.removeEventListener('chat-history-request', this.sendHistory)
     }
 
     async loadRecentChats() {
+      const request = Symbol()
+      this.historyRequest = request
       try {
         const result = await fetch(conversationsUrl)
         if (!result.ok) throw new Error(`HTTP ${result.status}`)
         const recentChats = await result.json()
-        if (!this.isConnected || !Array.isArray(recentChats)) return
+        if (request !== this.historyRequest || !this.isConnected || !Array.isArray(recentChats)) return
 
         const knownIds = new Set(this.chats.map(chat => chat.conversationId))
         for (const { id, name } of recentChats) {
@@ -86,6 +104,64 @@ export default (() => {
       }
     }
 
+    async renameChat(id, name) {
+      const chat = this.chats.find(item => item.id === id)
+      if (!chat?.conversationId || this.pendingChats.has(chat) || this.deletingChats.has(chat) || this.renamingChats.has(chat)) return
+
+      this.renamingChats.add(chat)
+      this.sendHistory()
+
+      try {
+        const result = await fetch(`${conversationsUrl}/${encodeURIComponent(chat.conversationId)}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name })
+        })
+        if (!result.ok) throw new Error(`HTTP ${result.status}`)
+        chat.name = name
+      } catch (error) {
+        console.error('No se pudo renombrar la conversación', error)
+        window.alert('No se pudo renombrar la conversación. Inténtalo de nuevo.')
+      } finally {
+        this.renamingChats.delete(chat)
+        this.sendHistory()
+      }
+    }
+
+    async deleteChat(id) {
+      const chat = this.chats.find(item => item.id === id)
+      if (!chat || this.pendingChats.has(chat) || this.deletingChats.has(chat) || this.renamingChats.has(chat)) return
+
+      this.deletingChats.add(chat)
+      this.updateLoading()
+      this.sendHistory()
+
+      try {
+        if (chat.conversationId) {
+          const result = await fetch(`${conversationsUrl}/${encodeURIComponent(chat.conversationId)}`, {
+            method: 'DELETE'
+          })
+          if (result.status !== 204) throw new Error(`HTTP ${result.status}`)
+        }
+        this.chats = this.chats.filter(item => item !== chat)
+      } catch (error) {
+        console.error('No se pudo eliminar la conversación', error)
+        window.alert('No se pudo eliminar la conversación. Inténtalo de nuevo.')
+      } finally {
+        this.deletingChats.delete(chat)
+      }
+
+      const deleted = !this.chats.includes(chat)
+      if (deleted && chat === this.currentChat) {
+        this.showChat(null)
+      } else {
+        this.updateLoading()
+        this.sendHistory()
+      }
+
+      if (deleted && chat.conversationId) this.loadRecentChats()
+    }
+
     showChat(chat) {
       this.currentChat = chat
       this.updateChatLayout()
@@ -114,8 +190,9 @@ export default (() => {
 
     updateLoading() {
       const loading = this.pendingChats.has(this.currentChat)
-      this.shadow.querySelector('#busqueda').disabled = loading
-      this.shadow.querySelector('[data-action="enviar"]').disabled = loading
+      const disabled = loading || this.deletingChats.has(this.currentChat)
+      this.shadow.querySelector('#busqueda').disabled = disabled
+      this.shadow.querySelector('[data-action="enviar"]').disabled = disabled
       this.shadow.querySelector('.status-message').hidden = !loading
       this.shadow.querySelector('.conversation').setAttribute('aria-busy', String(loading))
     }
@@ -495,7 +572,7 @@ export default (() => {
       this.shadow.querySelector('.caja-de-busqueda').addEventListener('submit', async event => {
         event.preventDefault()
 
-        if (this.pendingChats.has(this.currentChat)) return
+        if (this.pendingChats.has(this.currentChat) || this.deletingChats.has(this.currentChat)) return
 
         const form = event.currentTarget
         const userQuery = textarea.value.trim()
@@ -578,6 +655,7 @@ export default (() => {
             this.updateLoading()
             textarea.focus()
           }
+          this.sendHistory()
         }
       })
 

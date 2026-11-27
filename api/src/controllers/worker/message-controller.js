@@ -13,6 +13,25 @@ exports.create = async (req, res, next) => {
     const userQuery = req.body.userQuery
     const responseId = req.body.responseId
     const conversationId = req.body.conversationId
+    const mongoOptions = {
+      uri: process.env.MONGODB_URI,
+      dbName: process.env.MONGODB_DB
+    }
+    let mongodbService
+    let activeConversation
+
+    if (conversationId) {
+      if (typeof conversationId !== 'string' || !/^[a-f0-9]{24}$/i.test(conversationId)) {
+        return res.sendStatus(400)
+      }
+
+      mongodbService = new MongodbService(mongoOptions)
+      activeConversation = { _id: mongodbService.createId(conversationId), deletedAt: null }
+      const [conversation] = await mongodbService.getCollection(
+        'conversations', activeConversation, { projection: { _id: 1 }, limit: 1 }
+      )
+      if (!conversation) return res.sendStatus(404)
+    }
 
     const vectorService = new VectorService({
       clientOptions: {
@@ -135,10 +154,7 @@ exports.create = async (req, res, next) => {
       }
     })
 
-    const mongodbService = new MongodbService({
-      uri: process.env.MONGODB_URI,
-      dbName: process.env.MONGODB_DB
-    })
+    mongodbService ??= new MongodbService(mongoOptions)
 
     const { resume: generatedSummary, ...answerData } = JSON.parse(response.output_text)
     const summary = typeof generatedSummary === 'string' ? generatedSummary.trim() : ''
@@ -155,12 +171,12 @@ exports.create = async (req, res, next) => {
     let currentConversationId
     let tokens = turnTokens
 
-    if (conversationId) {
-      currentConversationId = mongodbService.createId(conversationId)
+    if (activeConversation) {
+      currentConversationId = activeConversation._id
 
       const conversation = await mongodbService.findOneAndUpdate(
         'conversations',
-        { _id: currentConversationId },
+        activeConversation,
         [
           {
             $set: {
@@ -182,9 +198,7 @@ exports.create = async (req, res, next) => {
         { returnDocument: 'after', projection: { _id: 0, tokens: 1 } }
       )
 
-      if (!conversation) {
-        throw new Error('Conversation not found')
-      }
+      if (!conversation) return res.sendStatus(404)
 
       tokens = conversation.tokens
     } else {

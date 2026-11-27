@@ -51,6 +51,10 @@ module.exports = class MongodbService {
     return await this.db.collection(collection).updateMany(whereStatement, update)
   }
 
+  async deleteOne (collection, filter) {
+  return this.db.collection(collection).deleteOne(filter)
+}
+
   async close () {
     await this.client.close()
   }

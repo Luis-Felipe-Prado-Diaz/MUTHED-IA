@@ -9,6 +9,7 @@ export default (() => {
 
       this.toggleMenu = () => {
         const secundaryMenu = this.shadow.querySelector('.secundary-menu')
+        this.shadow.querySelector('.chat-actions:popover-open')?.hidePopover()
         secundaryMenu.classList.toggle('active')
       }
       this.updateChats = event => {
@@ -126,6 +127,65 @@ export default (() => {
           transition: color 0.2s ease, background-color 0.2s ease;
         }
 
+        .secundary-menu .chat-title {
+          flex: 1;
+        }
+
+        .secundary-menu ul li .chat-actions-toggle {
+          flex-shrink: 0;
+          width: 36px;
+          height: 36px;
+          padding: 0;
+          font-size: 1.25rem;
+          line-height: 1;
+          text-align: center;
+        }
+
+        .secundary-menu ul li .chat-actions-toggle:hover,
+        .secundary-menu ul li .chat-actions-toggle:has(+ .chat-actions:popover-open) {
+          background-color: #293c56;
+        }
+
+        .chat-actions {
+          position: fixed;
+          inset: auto;
+          position-area: block-end span-inline-start;
+          position-try-fallbacks: flip-block, flip-inline, flip-block flip-inline;
+          position-visibility: anchors-visible;
+          justify-self: end;
+          width: max-content;
+          min-width: 130px;
+          margin: 4px 0;
+          padding: 4px;
+          border: 1px solid #52647d;
+          border-radius: 10px;
+          background-color: #18273b;
+          box-shadow: 0 6px 16px #0005;
+        }
+
+        .secundary-menu ul li .chat-actions button {
+          padding: 8px 12px;
+          border-radius: 6px;
+        }
+
+        .secundary-menu ul li .rename-chat:hover:enabled {
+          background-color: #293c56;
+        }
+
+        .secundary-menu ul li .delete-chat {
+          color: #ffb4bd;
+        }
+
+        .secundary-menu ul li .delete-chat:hover:enabled {
+          background-color: #4b2c3c;
+          color: #ffe4e8;
+        }
+
+        .secundary-menu ul li .chat-action:disabled {
+          opacity: 0.5;
+          cursor: default;
+        }
+
         .secundary-menu ul li:hover,
         .secundary-menu ul li:focus-within {
           background-color: #21324a;
@@ -177,7 +237,7 @@ export default (() => {
       </style>
 
  			<nav class="secundary-menu" aria-label="Historial de chats">
-				<h3>Chats Recientes</h3>
+				<h3 tabindex="-1">Chats Recientes</h3>
         <p class="empty-history">Aquí aparecerán tus chats.</p>
         <ul aria-label="Chats recientes"></ul>
 			</nav>
@@ -185,9 +245,24 @@ export default (() => {
 
       this.shadow.querySelector('ul').addEventListener('click', event => {
         const button = event.target.closest('button[data-chat-id]')
-        if (!button) return
+        if (!button || button.disabled || button.popoverTargetElement) return
 
-        this.dispatchEvent(new CustomEvent('chat-selected', {
+        const { action } = button.dataset
+        if (action) {
+          const actions = button.parentElement
+          actions.hidePopover()
+          actions.previousElementSibling.focus({ preventScroll: true })
+        }
+
+        if (action === 'rename') {
+          this.promptChatName(button.dataset.chatId)
+          return
+        }
+
+        const deleting = action === 'delete'
+        if (deleting && !window.confirm('¿Eliminar esta conversación?')) return
+
+        this.dispatchEvent(new CustomEvent(deleting ? 'chat-delete-request' : 'chat-selected', {
           bubbles: true,
           detail: { id: button.dataset.chatId }
         }))
@@ -195,28 +270,83 @@ export default (() => {
       this.renderChats()
     }
 
+    promptChatName(id) {
+      const chat = this.data.find(item => item.id === id)
+      if (!chat?.canRename) return
+
+      const name = window.prompt('Escribe el nuevo nombre del chat', chat.name)?.trim()
+      if (!name || name === chat.name) return
+
+      this.dispatchEvent(new CustomEvent('chat-rename-request', {
+        bubbles: true,
+        detail: { id, name }
+      }))
+    }
+
     renderChats() {
       const ul = this.shadow.querySelector('ul')
-      const focusedId = this.shadow.activeElement?.dataset.chatId
-      let focusedButton
+      const focusedButton = this.shadow.activeElement
+      const focusedId = focusedButton?.dataset.chatId
+      let nextFocus
       ul.replaceChildren()
       this.shadow.querySelector('.empty-history').hidden = this.data.length > 0
 
       for (const chat of this.data) {
         const li = document.createElement('li')
         const button = document.createElement('button')
+        button.className = 'chat-title'
         button.type = 'button'
         button.dataset.chatId = chat.id
         button.textContent = chat.name
         button.title = chat.name
 
+        const actions = document.createElement('div')
+        actions.className = 'chat-actions'
+        actions.popover = 'auto'
+
+        const actionsToggle = document.createElement('button')
+        actionsToggle.className = 'chat-actions-toggle'
+        actionsToggle.type = 'button'
+        actionsToggle.dataset.chatId = chat.id
+        actionsToggle.textContent = '⋯'
+        actionsToggle.setAttribute('aria-label', `Opciones de ${chat.name}`)
+        actionsToggle.popoverTargetElement = actions
+
+        const renameButton = document.createElement('button')
+        renameButton.className = 'chat-action rename-chat'
+        renameButton.type = 'button'
+        renameButton.dataset.chatId = chat.id
+        renameButton.dataset.action = 'rename'
+        renameButton.textContent = 'Renombrar'
+        renameButton.setAttribute('aria-label', `Renombrar conversación ${chat.name}`)
+        renameButton.disabled = !chat.canRename
+        renameButton.autofocus = !renameButton.disabled
+
+        const deleteButton = document.createElement('button')
+        deleteButton.className = 'chat-action delete-chat'
+        deleteButton.type = 'button'
+        deleteButton.dataset.chatId = chat.id
+        deleteButton.dataset.action = 'delete'
+        deleteButton.textContent = 'Eliminar'
+        deleteButton.setAttribute('aria-label', `Eliminar conversación ${chat.name}`)
+        deleteButton.disabled = !chat.canDelete
+        deleteButton.autofocus = renameButton.disabled && !deleteButton.disabled
+
         if (chat.id === this.activeChatId) button.setAttribute('aria-current', 'true')
-        if (chat.id === focusedId) focusedButton = button
+        if (chat.id === focusedId) {
+          nextFocus = focusedButton.classList.contains('chat-title')
+            ? button
+            : actionsToggle
+        }
+        actions.append(renameButton, deleteButton)
+        li.append(button, actionsToggle, actions)
         ul.appendChild(li)
-        li.appendChild(button)
       }
 
-      focusedButton?.focus({ preventScroll: true })
+      if (focusedId) {
+        nextFocus ??= ul.querySelector('.chat-title') ?? this.shadow.querySelector('h3')
+        nextFocus.focus({ preventScroll: true })
+      }
     }
 
   }
