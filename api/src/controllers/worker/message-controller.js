@@ -204,6 +204,7 @@ exports.create = async (req, res, next) => {
     } else {
       const conversation = await mongodbService.insertOne('conversations', {
         id: randomUUID(),
+        origin: 'web',
         resume,
         tokens: turnTokens,
         messages: [message],
@@ -217,6 +218,7 @@ exports.create = async (req, res, next) => {
     res.status(200).send({
       ...answerData,
       resume,
+      origin: 'web', 
       responseId: response.id,
       conversationId: currentConversationId.toString(),
       tokens

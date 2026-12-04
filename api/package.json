@@ -18,6 +18,7 @@
     "chromadb": "^3.5.0",
     "express": "^5.3.0",
     "mongodb": "^7.9.1",
+    "node-telegram-bot-api": "^2.5.0",
     "openai": "^7.45.1",
     "pdf-lib": "^1.17.1"
   }
